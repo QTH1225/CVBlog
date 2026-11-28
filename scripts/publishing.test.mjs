@@ -38,6 +38,9 @@ test('a personalized site builds without demo notes and respects settings, draft
     const pages = JSON.parse(await read('pages.json'));
     assert.ok(!pages.some(page => /draft|media-math-test|writing-a-note/.test(page)));
     const home = await read('index.html');
+    assert.match(home, /<a class="section-link" href="projects\/index.html"[^>]*><span class="section-title">ACADEMIC PROJECTS<\/span><span class="section-action">View all /);
+    assert.match(home, /<h3 class="entry-title"><a href="projects\/visible\/index.html">Visible Project<\/a>/);
+    assert.match(home, /<h3 class="entry-title"><a href="notes\/first\/index.html">First Note<\/a>/);
     assert.equal([...home.matchAll(/class="note-entry note-entry-compact"/g)].length, 1);
     assert.ok(home.includes('Honor One') && !home.includes('Honor Two') && !home.includes('Award One'));
     assert.match(home, /href="https:\/\/example.com\/resume\/index.html"/);

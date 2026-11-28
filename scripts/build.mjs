@@ -89,7 +89,8 @@ function buildSite(content, notes) {
     if (!target) return `<h2 class="section-heading">${escape(text)}</h2>`;
     const all = action === 'View all';
     const label = all ? `${t.viewAll} ${text.toLowerCase()}` : t.backResume;
-    return `<h2 class="section-heading linked"><span>${escape(text)}</span><a class="section-action" href="${escape(relativeLink(page, target))}" aria-label="${escape(label)}">${all ? `${escape(t.viewAll)} <span aria-hidden="true">→</span>` : `<span aria-hidden="true">←</span> ${escape(t.backResume)}`}</a></h2>`;
+    if (all) return `<h2 class="section-heading linked"><a class="section-link" href="${escape(relativeLink(page, target))}" aria-label="${escape(label)}"><span class="section-title">${escape(text)}</span><span class="section-action">${escape(t.viewAll)} <span aria-hidden="true">→</span></span></a></h2>`;
+    return `<h2 class="section-heading linked"><span>${escape(text)}</span><a class="section-action" href="${escape(relativeLink(page, target))}" aria-label="${escape(label)}"><span aria-hidden="true">←</span> ${escape(t.backResume)}</a></h2>`;
   }
   function detailHeading(page, title, category, url) {
     const titleContent = url ? `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${escape(title)}</a>` : escape(title);

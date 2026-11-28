@@ -71,6 +71,11 @@ const home = await readFile(path.join(root, 'index.html'), 'utf8');
 const expectedOrder = parseHomeOrder(await readFile(new URL('../content/home.md', import.meta.url), 'utf8'));
 const actualOrder = [...home.matchAll(/<section data-home-section="([^"]+)"/g)].map(match => match[1]);
 if (actualOrder.join('|') !== expectedOrder.join('|')) throw new Error('Homepage sections must match the order in content/home.md; rebuild the website');
+for (const category of actualOrder.filter(id => !['education', 'skills'].includes(id))) {
+  const heading = home.match(new RegExp(`<section data-home-section="${category}"[^>]*>(<h2[\\s\\S]*?</h2>)`))?.[1] || '';
+  const target = heading.match(/<a class="section-link" href="([^"]+)"/)?.[1];
+  if (target !== `${category}/index.html` || [...heading.matchAll(/<a\b/g)].length !== 1 || !heading.includes('<span class="section-action">')) throw new Error(`Homepage ${category} title and View all must share one category link`);
+}
 if (expectedOrder.includes('notes') && !home.includes('data-home-section="notes" class="resume-notes"')) throw new Error('Homepage notes must retain their print-hidden class');
 const notesIndex = await readFile(path.join(root, 'notes/index.html'), 'utf8');
 const noteCount = html => [...html.matchAll(/<article class="note-entry note-entry-compact">/g)].length;

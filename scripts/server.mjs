@@ -4,6 +4,7 @@ import { watch, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { listenWithFallback } from './preview-port.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(root, 'dist');
@@ -114,8 +115,18 @@ const server = http.createServer(async (request, response) => {
 });
 const heartbeat = setInterval(() => { for (const response of clients) response.write(': keep-alive\n\n'); }, 15000);
 heartbeat.unref();
-server.on('error', error => { console.error(error.message); process.exitCode = 1; close(); });
-server.listen(port, '127.0.0.1', () => console.log(`Local: http://127.0.0.1:${server.address().port}\nWatching content/, notes/, assets/, src/, and scripts/ recursively. Saved changes rebuild and refresh the browser automatically.`));
+try {
+  const address = await listenWithFallback(server, {
+    port,
+    onRetry: (occupied, next) => console.log(`Port ${occupied} is in use; trying ${next}...`),
+  });
+  console.log(`Local: http://127.0.0.1:${address.port}\nWatching content/, notes/, assets/, src/, and scripts/ recursively. Saved changes rebuild and refresh the browser automatically.`);
+  server.on('error', error => { console.error(error.message); process.exitCode = 1; close(); });
+} catch (error) {
+  console.error(`Could not start preview: ${error.message}`);
+  process.exitCode = 1;
+  close();
+}
 function close() {
   closing = true;
   clearTimeout(timer);
@@ -124,7 +135,7 @@ function close() {
   for (const watcher of watchers.values()) watcher.close();
   for (const response of clients) response.end();
   buildProcess?.kill();
-  server.close();
+  if (server.listening) server.close();
   server.closeIdleConnections();
 }
 process.on('SIGINT', close);

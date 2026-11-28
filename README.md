@@ -3,14 +3,14 @@
 **English** | [简体中文](README.zh-CN.md)
 
 <!-- Project badges -->
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](https://github.com/QTH1225/CVBlog/releases/tag/v1.0.1)
 [![License](https://img.shields.io/badge/license-CC%20BY--SA%204.0-blue.svg)](LICENSE.md)
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.12.0-green.svg)
 ![Markdown](https://img.shields.io/badge/Markdown-Content-orange.svg)
-[![GitHub Downloads](https://img.shields.io/github/downloads/QTH1225/MyCVBlog/total?style=flat&color=blue&label=Downloads)](https://github.com/QTH1225/MyCVBlog/releases)
-[![GitHub Stars](https://img.shields.io/github/stars/QTH1225/MyCVBlog?style=flat&color=red&label=Stars)](https://github.com/QTH1225/MyCVBlog/stargazers)
+[![GitHub Downloads](https://img.shields.io/github/downloads/QTH1225/CVBlog/total?style=flat&color=blue&label=Downloads)](https://github.com/QTH1225/CVBlog/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/QTH1225/CVBlog?style=flat&color=red&label=Stars)](https://github.com/QTH1225/CVBlog/stargazers)
 
-A static personal blog with a résumé homepage, projects, work experience, honors and awards, publications, extracurricular activities, and notes. The homepage keeps a compact résumé layout: use **View all →** to open a category, then select an entry for its detail page. The website itself is English-only; this documentation is available in English and Chinese.
+A static personal blog with a résumé homepage, projects, work experience, honors and awards, publications, extracurricular activities, and notes. The homepage keeps a compact résumé layout: a category heading and its **View all →** label share one link to the category list, while individual project and note titles open their detail pages directly. The website itself is English-only; this documentation is available in English and Chinese.
 
 Adapted from **Vaishanth R**'s [Resume Professional Template - Software Engineer](https://www.overleaf.com/latex/templates/resume-professional-template-software-engineer/ttwtyxskrcsz). The Overleaf template page lists [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This project's original and adapted contributions use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); the original material and third-party resources retain their own licenses. See the attribution section below and [LICENSE.md](LICENSE.md).
 
@@ -43,12 +43,12 @@ Open the [local homepage](http://127.0.0.1:4173/index.html). Saved changes autom
 | Command | Purpose |
 | --- | --- |
 | `npm ci` | Install the locked dependencies |
-| `npm run dev` / `npm start` | Build and start the local preview on port 4173 |
+| `npm run dev` / `npm start` | Build and start the local preview, starting at port 4173 |
 | `npm run build` | Generate `dist/` without starting a server |
 | `npm run check` | Check generated pages and assets |
 | `npm test` | Test content, publishing, settings, drafts, and the local development server |
 
-If the port is occupied, run `$env:PORT = '4174'` in PowerShell before `npm run dev`. The server listens only on `127.0.0.1`. Restart it after changing its implementation.
+If port 4173 is occupied, the server automatically tries 4174, 4175, and so on, up to 20 ports. Open the actual `Local:` URL printed in the terminal. To choose a starting port manually, run `$env:PORT = '5000'` in PowerShell before `npm run dev`; `PORT=0` lets the system choose an available port. Existing services are left running. The server listens only on `127.0.0.1`. Restart it after changing its implementation.
 
 ## Where to Edit Content
 
@@ -373,10 +373,10 @@ See [LICENSE.md](LICENSE.md) for the English project notice or its [Chinese vers
 
 If this project is helpful to you, please consider giving it a star ⭐. Thank you!
 
-<a href="https://star-history.com/#QTH1225/MyCVBlog&amp;Date">
+<a href="https://star-history.com/#QTH1225/CVBlog&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=QTH1225/MyCVBlog&amp;type=Date&amp;theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=QTH1225/MyCVBlog&amp;type=Date" />
-    <img alt="MyCVBlog Star History" src="https://api.star-history.com/svg?repos=QTH1225/MyCVBlog&amp;type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=QTH1225/CVBlog&amp;type=Date&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=QTH1225/CVBlog&amp;type=Date" />
+    <img alt="CVBlog Star History" src="https://api.star-history.com/svg?repos=QTH1225/CVBlog&amp;type=Date" />
   </picture>
 </a>

@@ -1,17 +1,17 @@
-# MyCVBlog
+# CVBlog
 
 [English](README.md) | **简体中文**
 
 <!-- 项目徽章 -->
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](https://github.com/QTH1225/CVBlog/releases/tag/v1.0.1)
 [![License](https://img.shields.io/badge/license-CC%20BY--SA%204.0-blue.svg)](LICENSE.zh-CN.md)
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.12.0-green.svg)
 ![Markdown](https://img.shields.io/badge/Markdown-Content-orange.svg)
-[![GitHub Downloads](https://img.shields.io/github/downloads/QTH1225/MyCVBlog/total?style=flat&color=blue&label=Downloads)](https://github.com/QTH1225/MyCVBlog/releases)
-[![GitHub Stars](https://img.shields.io/github/stars/QTH1225/MyCVBlog?style=flat&color=red&label=Stars)](https://github.com/QTH1225/MyCVBlog/stargazers)
+[![GitHub Downloads](https://img.shields.io/github/downloads/QTH1225/CVBlog/total?style=flat&color=blue&label=Downloads)](https://github.com/QTH1225/CVBlog/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/QTH1225/CVBlog?style=flat&color=red&label=Stars)](https://github.com/QTH1225/CVBlog/stargazers)
 
 
-以简历为主页的静态博客，提供项目、工作经历、荣誉奖项、论文、课外活动和笔记。主页保持紧凑的简历排版，通过 **View all →** 查看分类列表，再进入详情页。网站统一使用英文，项目说明文档提供中英双语。
+以简历为主页的静态博客，提供项目、工作经历、荣誉奖项、论文、课外活动和笔记。主页保持紧凑的简历排版，栏目标题与右侧 **View all →** 共用一个链接，点击任意一侧均进入分类列表；具体项目和笔记标题可直接进入详情页。网站统一使用英文，项目说明文档提供中英双语。
 
 本项目改编自 **Vaishanth R** 的 [Resume Professional Template - Software Engineer](https://www.overleaf.com/latex/templates/resume-professional-template-software-engineer/ttwtyxskrcsz)。原模板的 Overleaf 页面标注为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，本项目的新增及改编贡献采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原作和第三方许可继续适用，详见文末及[中文许可说明](LICENSE.zh-CN.md)（[英文主文件](LICENSE.md)）。
 
@@ -49,7 +49,7 @@ npm run dev
 | `npm run check` | 检查已生成的页面和资源 |
 | `npm test` | 测试内容解析、新增、修改、排序及删除流程 |
 
-端口被占用时，在 PowerShell 中执行 `$env:PORT = '4174'` 后再运行 `npm run dev`。服务只监听 `127.0.0.1`。修改服务脚本后需重启服务。
+默认端口 4173 被占用时，服务会自动尝试 4174、4175 等后续端口，最多尝试 20 个端口。请打开终端实际输出的 `Local:` 地址。也可在 PowerShell 中执行 `$env:PORT = '5000'` 后再运行 `npm run dev`，手动指定起始端口；设为 `0` 则由系统分配可用端口。原有服务会继续运行。服务只监听 `127.0.0.1`，修改服务脚本后需重启服务。
 
 ## 从哪里修改内容
 
@@ -374,10 +374,10 @@ Charter 字体本地加载，楷体作为系统字体回退，未随项目分发
 
 如果您觉得本项目对您有帮助，欢迎给我一个 star ⭐，谢谢！
 
-<a href="https://star-history.com/#QTH1225/MyCVBlog&amp;Date">
+<a href="https://star-history.com/#QTH1225/CVBlog&amp;Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=QTH1225/MyCVBlog&amp;type=Date&amp;theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=QTH1225/MyCVBlog&amp;type=Date" />
-    <img alt="MyCVBlog Star History" src="https://api.star-history.com/svg?repos=QTH1225/MyCVBlog&amp;type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=QTH1225/CVBlog&amp;type=Date&amp;theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=QTH1225/CVBlog&amp;type=Date" />
+    <img alt="CVBlog Star History" src="https://api.star-history.com/svg?repos=QTH1225/CVBlog&amp;type=Date" />
   </picture>
 </a>
