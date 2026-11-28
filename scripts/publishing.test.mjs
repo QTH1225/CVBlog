@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cp, readFile, writeFile, mkdtemp, mkdir, rm, readdir, stat } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const run = promisify(execFile);
+
+test('a personalized site builds without demo notes and respects settings, drafts and Markdown links', async () => {
+  const base = path.resolve(tmpdir());
+  const directory = await mkdtemp(path.join(base, 'cvblog-publish-'));
+  try {
+    for (const entry of ['scripts', 'src', 'assets', 'node_modules', 'package.json']) await cp(path.join(root, entry), path.join(directory, entry), { recursive: true });
+    await mkdir(path.join(directory, 'content/projects'), { recursive: true });
+    await mkdir(path.join(directory, 'notes'));
+    await rm(path.join(directory, 'assets/images'), { recursive: true });
+    await writeFile(path.join(directory, 'content/profile.md'), '---\nname: Anonymous\n---');
+    await writeFile(path.join(directory, 'content/home.md'), '- education\n- projects\n- honors-and-awards\n- notes\n');
+    const settings = '---\nsiteUrl: https://example.com/resume\nfooterName: Example Owner\nnotesLimit: 1\nhonorsLimit: 1\nawardsLimit: 0\ndownloadNoteSource: false\n---';
+    await writeFile(path.join(directory, 'content/site.md'), settings);
+    await writeFile(path.join(directory, 'content/honors-and-awards.md'), '## Honors\n\n| Name | Date |\n| --- | --- |\n| Honor One | 2026 |\n| Honor Two | 2025 |\n\n## Awards\n\n| Name | Date |\n| --- | --- |\n| Award One | 2026 |');
+    const project = '---\ntitle: Visible Project\n---\n## Summary\n- [Read note](../../notes/first.md#intro)\n## Details\nProject details.';
+    await writeFile(path.join(directory, 'content/projects/visible.md'), project);
+    await writeFile(path.join(directory, 'content/projects/draft.md'), '---\ntitle: Secret Draft Project\ndraft: true\n---\n[Unfinished](missing.md)');
+    await writeFile(path.join(directory, 'notes/first.md'), '---\ntitle: First Note\ndate: 2026-01-16\n---\n## Intro\nA **useful** overview.\n\n[Project](../content/projects/visible.md#details)');
+    const second = '---\ntitle: Second Note\ndate: 2026-01-15\n---\nSecond note body.';
+    await writeFile(path.join(directory, 'notes/second.md'), second);
+    await writeFile(path.join(directory, 'notes/draft.md'), '---\ntitle: Secret Draft Note\ndate: 2026-01-15\ndraft: true\n---\n[Unfinished](missing.md)');
+    const build = () => run(process.execPath, ['scripts/build.mjs'], { cwd: directory });
+    const check = () => run(process.execPath, ['scripts/check.mjs'], { cwd: directory });
+    const read = route => readFile(path.join(directory, 'dist', route), 'utf8');
+    await build();
+    await check();
+    const pages = JSON.parse(await read('pages.json'));
+    assert.ok(!pages.some(page => /draft|media-math-test|writing-a-note/.test(page)));
+    const home = await read('index.html');
+    assert.equal([...home.matchAll(/class="note-entry note-entry-compact"/g)].length, 1);
+    assert.ok(home.includes('Honor One') && !home.includes('Honor Two') && !home.includes('Award One'));
+    assert.match(home, /href="https:\/\/example.com\/resume\/index.html"/);
+    assert.match(home, /class="footer-name">Example Owner/);
+    const note = await read('notes/first/index.html');
+    assert.match(note, /class="note-summary">A useful overview\./);
+    assert.match(note, /href="\.\.\/\.\.\/projects\/visible\/index.html#details"/);
+    assert.doesNotMatch(note, /Download Markdown|__dev/);
+    await assert.rejects(stat(path.join(directory, 'dist/notes/_sources')), { code: 'ENOENT' });
+    await writeFile(path.join(directory, 'content/site.md'), settings.replace('downloadNoteSource: false', 'downloadNoteSource: true'));
+    await build();
+    await check();
+    assert.deepEqual((await readdir(path.join(directory, 'dist/notes/_sources'))).sort(), ['first.md', 'second.md']);
+    await writeFile(path.join(directory, 'notes/second.md'), second.replace('title: Second Note', 'title: Second Note\ndraft: true'));
+    await build();
+    await check();
+    await assert.rejects(stat(path.join(directory, 'dist/notes/second')), { code: 'ENOENT' });
+    assert.deepEqual(await readdir(path.join(directory, 'dist/notes/_sources')), ['first.md']);
+    await writeFile(path.join(directory, 'notes/second.md'), second);
+    await build();
+    await check();
+    assert.match(await read('notes/second/index.html'), /Second Note/);
+    const lastWorking = await read('index.html');
+    await writeFile(path.join(directory, 'notes/first.md'), '---\ntitle: First Note\ndate: 2026-01-16\n---\n[Draft](draft.md)');
+    await assert.rejects(build(), /notes\/first.md: Markdown link.*draft setting/);
+    assert.equal(await read('index.html'), lastWorking);
+  } finally {
+    if (!directory.startsWith(base + path.sep) || !path.basename(directory).startsWith('cvblog-publish-')) throw new Error('Unsafe test cleanup path');
+    await rm(directory, { recursive: true, force: true });
+  }
+});

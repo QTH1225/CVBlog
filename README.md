@@ -17,6 +17,7 @@ Adapted from **Vaishanth R**'s [Resume Professional Template - Software Engineer
 ## Features
 
 - **Edit Markdown directly.** Maintain résumé entries, projects, experience, activities, and publications in documents without editing JavaScript arrays or generating source code.
+- **Site settings and drafts.** Configure preview counts, description, deployment URL, footer name, and note source downloads in `content/site.md`. Mark unfinished entries `draft: true` to exclude them from the generated website.
 - **Résumé styling.** Locally bundled Charter fonts, muted blue headings, thin rules, bold titles, and right-aligned dates. Shared identity headers appear on category and detail pages. Return links sit to the right of the title: details return to their category, and categories return to the résumé.
 - **Mobile layout.** Contact details balance according to their number and rendered width: three short items share a row, four use 2+2, and five use 3+2 with the last row centered when space permits. Longer labels wrap into fewer items per row. Activity dates move to their own left-aligned line on phones. Automatic number/date linking is disabled where supported, while explicit contact links stay clickable.
 - **Separate previews and details.** A project's `## Summary` section supplies its homepage preview; the remaining sections form the detail page. The activity preview shows only the role, club, and date.
@@ -37,7 +38,7 @@ npm ci
 npm run dev
 ```
 
-Open the [local homepage](http://127.0.0.1:4173/index.html). Content changes trigger a rebuild; refresh the browser to see them.
+Open the [local homepage](http://127.0.0.1:4173/index.html). Saved changes automatically rebuild the site and refresh the browser. Build errors appear in the preview while the last working pages remain available.
 
 | Command | Purpose |
 | --- | --- |
@@ -45,16 +46,17 @@ Open the [local homepage](http://127.0.0.1:4173/index.html). Content changes tri
 | `npm run dev` / `npm start` | Build and start the local preview on port 4173 |
 | `npm run build` | Generate `dist/` without starting a server |
 | `npm run check` | Check generated pages and assets |
-| `npm test` | Test content parsing, additions, edits, ordering, and removal |
+| `npm test` | Test content, publishing, settings, drafts, and the local development server |
 
 If the port is occupied, run `$env:PORT = '4174'` in PowerShell before `npm run dev`. The server listens only on `127.0.0.1`. Restart it after changing its implementation.
 
 ## Where to Edit Content
 
-Start with the [Chinese content editing guide](content/README.md), or edit the files below. Files in `content/` and `templates/` are not copied verbatim into the website; note sources are available as public downloads.
+Start with the [Chinese content editing guide](content/README.md), or edit the files below. Files in `content/` and `templates/` are not copied verbatim into the website; published note sources are available as public downloads unless disabled in site settings.
 
 | Content | Source |
 | --- | --- |
+| Site settings and preview counts | [content/site.md](content/site.md) |
 | Homepage section order | [content/home.md](content/home.md) |
 | Name, phone, email, and profile links | [content/profile.md](content/profile.md) |
 | Education and courses | [content/education.md](content/education.md) |
@@ -68,7 +70,7 @@ Start with the [Chinese content editing guide](content/README.md), or edit the f
 
 **Do not edit `dist/` directly.** Each build replaces this generated directory, including old pages, note sources, and assets. Store content and attachments in their source directories.
 
-### Homepage Section Order
+### Homepage Section Order and Visibility
 
 Edit [content/home.md](content/home.md). Move an entire list line up or down to change the order of the homepage sections:
 
@@ -83,7 +85,31 @@ Edit [content/home.md](content/home.md). Move an entire list line up or down to 
 - notes
 ```
 
-For example, move `- publications` above `- skills` to show publications before skills. Keep all eight identifiers exactly once, using the names above; blank lines are allowed. Duplicate, unknown, or missing sections stop the build with a `content/home.md` error and preserve the last working output. Restart the preview server once after updating the build scripts, then edits to `home.md` trigger a rebuild; refresh the browser to view them. This controls homepage section order; the `order` field in individual project, work experience, and activity files controls entries within those sections. Category and detail page layouts stay the same, and the homepage Notes section stays hidden when printing wherever it is placed.
+For example, move `- publications` above `- skills` to show publications before skills. Include only the sections you want to display: delete `- skills` to hide Skills, or add it back to restore the section using the existing content. Omitting a section only hides it on the homepage; its category and detail pages remain available. An empty `home.md` hides all homepage sections while keeping the shared header and footer. Use the identifiers above at most once each; blank lines are allowed. Duplicate or unknown identifiers and malformed lines stop the build with a `content/home.md` error and preserve the last working output. Restart an older preview server once to enable live reload; subsequent saves rebuild and refresh automatically. The `order` field in individual project, work experience, and activity files controls entries within those sections. The homepage Notes section stays hidden when printing wherever it is placed.
+
+### Site Settings
+
+Edit [content/site.md](content/site.md); keep the settings between its `---` markers. The file is optional and omitted settings use their defaults.
+
+| Field | Default | Purpose |
+| --- | --- | --- |
+| `description` | Résumé, projects, and notes | Default page description; notes use their own summary when available |
+| `siteUrl` | Empty | Full deployment URL, including a subdirectory if needed, e.g. `https://example.com/resume/`; enables canonical page URLs |
+| `footerName` | Empty | Footer attribution name; an empty value uses the profile name |
+| `notesLimit` | `5` | Homepage note preview count |
+| `honorsLimit` | `5` | Homepage honor preview count |
+| `awardsLimit` | `5` | Homepage competition award preview count |
+| `downloadNoteSource` | `true` | Show Markdown download links and publish note sources; `false` removes both |
+
+Counts must be nonnegative whole numbers; `0` shows no preview entries. View all pages still show every published entry. These settings do not change the license notice or homepage section order.
+
+### Drafts and Example Content
+
+Add `draft: true` to the front matter of a note, project, work experience, or activity file. That entry is excluded from the homepage, category lists, detail pages, `pages.json`, and note source downloads. Remove the field or use `draft: false` to publish it on the next build. Normal required metadata still applies. Education and publication entries also accept a `draft` field under their `##` heading; skills and award-table rows do not have per-entry draft fields.
+
+Homepage hiding and draft publishing are separate controls. Drafts are omitted from the generated website; files in a public source repository and files placed in the shared `assets/` directory remain public. A published page that links to a draft fails validation with the source filename and link.
+
+Example notes and their sample attachments can be removed. Update links in the remaining content that refer to deleted files. Publishing checks inspect the actual generated pages and do not require a particular demo note, image, or equation. Feature tests use independent fixtures under `scripts/fixtures/`. Empty or missing category directories are treated as empty, and optional collection files may be empty or absent; keep `content/profile.md` and `content/home.md`.
 
 ## Projects, Experience, and Activities
 
@@ -206,7 +232,7 @@ Edit the two tables in `content/honors-and-awards.md`:
 | Competition Award | May 2024 |
 ```
 
-Keep the `Name` and `Date` headers, and add or remove rows. Escape a vertical bar in a name as `\|`. The homepage shows up to five entries in each group; View all shows the complete lists.
+Keep the `Name` and `Date` headers, and add or remove rows. Escape a vertical bar in a name as `\|`. The homepage shows up to five entries in each group by default; change `honorsLimit` and `awardsLimit` in `content/site.md` to adjust this. View all shows the complete lists.
 
 ### Publications
 
@@ -226,7 +252,7 @@ url: https://example.com/paper
 
 ## Notes, Images, and Equations
 
-Copy `templates/note.md` to `notes/my-note.md`. Provide `title`, a valid `YYYY-MM-DD` `date`, `summary`, and optional `tags`. Notes are sorted newest first. The homepage shows at most five; View all shows the full list. Homepage and category lists show only titles and dates. Detail pages retain summaries and tags and offer Markdown downloads.
+Copy `templates/note.md` to `notes/my-note.md`. Provide `title` and a valid `YYYY-MM-DD` `date`. `summary` and `tags` are optional: an omitted summary is extracted from the first prose paragraph, up to 160 characters. Notes are sorted newest first; `notesLimit` controls the homepage preview and View all opens the complete published list. Homepage and category lists show only titles and dates; detail pages retain summaries and tags. Set `downloadNoteSource: false` in site settings to disable Markdown downloads and exclude source files from the output.
 
 Place images in `assets/images/`. Projects and notes use the same syntax:
 
@@ -246,15 +272,15 @@ $$
 
 PNG, JPG, WebP, SVG, and other browser-supported formats work. Local images are recommended for offline use. Equations support KaTeX syntax, including subscripts, fractions, integrals, matrices, and `aligned`. Long equations, code blocks, and tables scroll within their own containers. Dollar signs inside code remain literal; escape an ordinary dollar sign in prose as `\$`. Raw HTML is not executed.
 
-Links support full HTTP(S) URLs, `assets/...`, `#anchors`, and `note:filename` without `.md`. References to missing notes fail the build. Bare URLs are not automatically linked, and arbitrary relative page links are not currently supported.
+Links support full HTTP(S) URLs, `mailto:`, `tel:`, `assets/...`, `#anchors`, and `note:filename` without `.md`. Markdown file links resolve relative to the source file and are converted to published HTML URLs; anchors and query strings are preserved. From `notes/my-note.md`, use `[Another note](another-note.md#results)` or `[Project](../content/projects/my-project.md#results)`; from `content/projects/my-project.md`, use `[Note](../../notes/my-note.md#results)`. A leading `/` resolves from the project root, e.g. `/notes/my-note.md`. Links to collection files such as `content/publications.md` open their category page. Relative `.html` links resolve from the generated page. Missing files, draft targets, and invalid anchors stop the build before replacing the last working pages. Bare URLs are not automatically linked.
 
 HTTP(S) text links in note bodies automatically display a small external-link icon. Internal note links, local attachments, anchors, and linked images keep their existing appearance. No extra Markdown syntax is needed; the icon is a locally bundled SVG.
 
 ### Code Blocks
 
-Use fenced Markdown with a language name such as `python`, `javascript`, `bash`, or `json`. The language label is generated automatically; omitted languages and indented code show **Plain text**. The Copy button appears when hovering over the block or focusing it with the keyboard, and stays visible on touch devices. Copy includes the entire source, preserving indentation and line breaks.
+Use fenced Markdown with a language name such as `python`, `javascript`, `bash`, or `json`. Supported languages receive syntax highlighting with a light GitHub theme, generated at build time by highlight.js; no browser-side highlighting script or CDN is required. Common choices include `python`/`py`, `javascript`/`js`, `typescript`/`ts`, `html`, `css`, `json`, `yaml`, `markdown`/`md`, `bash`/`sh`, `powershell`/`ps1`, `c`, `cpp`, `csharp`/`cs`, `java`, `rust`, `go`, `sql`, `latex`/`tex`, `matlab`, `r`, and `julia`. The full bundled language set is available. Language names are case-insensitive; `shell` uses Bash syntax. The language label is generated automatically; omitted languages and indented code show **Plain text**. Use `text`, `txt`, or `plaintext` to disable highlighting. Unknown language names retain their label and render as escaped plain text. The Copy button appears when hovering over the block or focusing it with the keyboard, and stays visible on touch devices. Copy includes the entire source, preserving indentation and line breaks.
 
-Blocks longer than 20 lines initially show 12 lines, with an expand/collapse button underneath. Printing always includes the full code. Without JavaScript, long blocks remain vertically scrollable and their text can be selected normally. Clipboard permission or browser restrictions can prevent copying; a failure message then asks the reader to copy manually. See section 8 of the [media test note](notes/media-math-test.md) for a long example. Code language labels are informational; syntax highlighting is not included. The controls also apply to code in project and experience bodies.
+Blocks longer than 20 lines initially show 12 lines, with an expand/collapse button underneath. Printing always includes the full code. Without JavaScript, syntax highlighting remains visible, long blocks remain vertically scrollable, and their text can be selected normally. Clipboard permission or browser restrictions can prevent copying; a failure message then asks the reader to copy manually. See section 8 of the [media test note](notes/media-math-test.md) for a long example and several highlighted languages. Highlighting and controls also apply to code in project and experience bodies. The generated website includes the highlighting theme and its BSD-3-Clause license under `assets/highlight/`.
 
 ### PDF Attachments
 
@@ -265,7 +291,7 @@ Place PDFs in `assets/documents/` and link to them from a note or project body u
 [Open an external PDF](https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf)
 ```
 
-Always start local attachment paths with `assets/`, including when the Markdown file is inside `notes/` or a content category directory. The build copies the PDF and adjusts the link for the generated page. Local PDF links and external links open in a new tab, preserving the note or project page. Browsers open their PDF viewer or save the file according to their settings. This is a file link, not an embedded viewer. Try section 7 of the [media test note](notes/media-math-test.md). After changing a PDF without editing its note, run `npm run build` and refresh because resources in deeper directories are not watched automatically.
+Local attachment paths can start with `assets/`, including when the Markdown file is inside `notes/` or a content category directory. The build copies the PDF and adjusts the link for the generated page. Local PDF links and external links open in a new tab, preserving the note or project page. Browsers open their PDF viewer or save the file according to their settings. This is a file link, not an embedded viewer. Try section 7 of the [media test note](notes/media-math-test.md). The development server watches nested attachment directories, including `assets/documents/`, and automatically rebuilds and refreshes when a PDF is added, replaced, or deleted.
 
 ## Styling, Builds, and Deployment
 
@@ -274,12 +300,13 @@ Always start local attachment paths with `assets/`, including when the Markdown 
 | Colors, fonts, sizes, spacing, width, mobile layout, and printing | `src/styles.css` |
 | Headings, View all, and return labels | `src/labels.mjs` |
 | Homepage section order | `content/home.md` |
-| Preview limits, header, and footer structure | `scripts/build.mjs` |
+| Preview limits, description, deployment URL, footer name, and source downloads | `content/site.md` |
+| Header and footer structure | `scripts/build.mjs` |
 | Favicon | `assets/favicon.svg` |
 
-Routine content editing does not require these files. To change preview limits, edit `honors.slice(0, 5)` and `awards.slice(0, 5)` for awards or `notes.slice(0, 5)` for notes.
+Routine content editing does not require code changes. Common settings are maintained in `content/site.md`.
 
-The development server watches files directly inside `content/`, its three entry directories, `notes/`, `src/`, `assets/`, and `assets/images/`. Manually rebuild resources added in deeper directories. Refresh the browser after saving. Restart a server started before the Markdown migration to enable its new content watchers.
+The development server recursively watches `content/`, `notes/`, `assets/`, `src/`, and `scripts/`, including new directories and nested PDF/image attachments. Saves are debounced and builds run sequentially; a successful build refreshes open preview pages. Build errors appear in a preview overlay and the terminal; fixing the file resumes rebuilding. The reload client is injected only by the local server and is not included in `dist/`. Restart an older server once after updating; restart whenever changing the server implementation itself. Markdown entries still belong directly in their documented category directories, not arbitrary nested note folders.
 
 Before publishing, run:
 

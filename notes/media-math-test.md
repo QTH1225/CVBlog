@@ -129,7 +129,7 @@ The local file is stored in `assets/documents/` and is included when the site is
 
 ## 8. Code Block Controls
 
-The language is shown above each code block. Hover over a block or focus its copy button with the keyboard to reveal Copy. Touch devices keep the button visible. Copy always includes the complete code, even while the block is folded.
+The language is shown above each code block. Keywords, strings, numbers, and comments are highlighted according to the language named after the opening fence. Hover over a block or focus its copy button with the keyboard to reveal Copy. Touch devices keep the button visible. Copy always includes the complete source without highlighting markup, even while the block is folded.
 
 Blocks longer than 20 lines initially show the first 12 lines. Use the button below this example to expand or collapse it. Printing includes all lines.
 
@@ -163,4 +163,50 @@ scaled = normalize(smoothed)
 
 for index, value in enumerate(scaled, start=1):
     print(f"Sample {index}: {value:.3f}")
+```
+
+### More Languages
+
+JavaScript:
+
+```javascript
+// Convert measurements into display labels.
+const measurements = [12, 14, 18];
+const labels = measurements.map(value => `Strength: ${value} MPa`);
+console.log(labels);
+```
+
+MATLAB:
+
+```matlab
+% Calculate the average strength.
+strength = [28.5, 31.2, 30.8];
+average = mean(strength);
+fprintf('Average: %.2f MPa\n', average);
+```
+
+SQL:
+
+```sql
+SELECT sample_id, strength
+FROM measurements
+WHERE strength >= 30
+ORDER BY strength DESC;
+```
+
+JSON:
+
+```json
+{
+  "material": "concrete",
+  "strength": 31.2,
+  "verified": true
+}
+```
+
+Use `text` when a block should remain plain text:
+
+```text
+Sample A: 28.5 MPa
+Sample B: 31.2 MPa
 ```

@@ -24,7 +24,7 @@ tags: Learning, Journal
 ---
 ```
 
-Keep each metadata field on a single line. The title appears on the note page and in note lists. The date controls sorting. Both the homepage and the Notes index show only titles and dates; summaries and tags appear on the note detail page.
+Keep each metadata field on a single line. Only title and date are required. Summary and tags are optional; an omitted summary is extracted from the first prose paragraph. Add `draft: true` to exclude an unfinished note from the generated website. The title appears on the note page and in note lists. The date controls sorting. Both the homepage and the Notes index show only titles and dates; summaries and tags appear on the note detail page.
 
 ## 2. Write the Body
 
@@ -60,7 +60,7 @@ Run this command in the project folder:
 npm run dev
 ```
 
-Open the local website. Saving a note regenerates the pages automatically; refresh your browser to see the changes.
+Open the local website. Saving a note regenerates the pages and refreshes the browser automatically. Nested image and PDF attachments are watched too. If a build fails, the preview displays the error while keeping the last working page; correct the file and save to resume.
 
 If you open the local HTML files directly, first run:
 

@@ -1,5 +1,6 @@
 ---
 title: My Project
+draft: false
 order: 10
 subtitle: Research project
 dates: 2025 - 2026
@@ -23,11 +24,12 @@ Write the full introduction here. This section appears only on the detail page.
 
 Inline math: $\sigma = E\varepsilon$.
 
-![Result illustration](assets/images/note-demo.svg)
+Add your own image after placing it in assets/images/:
 
-*Figure 1. Replace this image and caption with your own result.*
+```markdown
+![Result illustration](assets/images/my-result.png)
+```
 
 ## LINKS
 
-- [Supporting note](note:media-math-test)
 - [Repository](https://example.com/project)

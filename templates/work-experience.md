@@ -1,5 +1,6 @@
 ---
 title: My Role
+draft: false
 order: 10
 subtitle: Team or organization
 dates: 2025 - 2026

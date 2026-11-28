@@ -21,20 +21,18 @@ export function parseHomeOrder(body, file = 'content/home.md') {
     if (order.includes(id)) fail(file, `Duplicate homepage section "${id}"`);
     order.push(id);
   }
-  const missing = homeSections.filter(id => !order.includes(id));
-  if (missing.length) fail(file, `Missing homepage sections: ${missing.join(', ')}; include every section exactly once`);
   return order;
 }
 
 // Intentionally supports single-line key/value fields, not arbitrary YAML.
-export function parseFields(text, allowed, required, file) {
+export function parseFields(text, allowed, required, file, lineOffset = 0) {
   const values = {};
-  for (const line of text.split('\n')) {
+  for (const [index, line] of text.split('\n').entries()) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
     const match = line.match(/^([A-Za-z][A-Za-z0-9]*):\s*(.*)$/);
-    if (!match || !allowed.includes(match[1])) fail(file, `Expected fields: ${allowed.join(', ')}; received ${line}`);
+    if (!match || !allowed.includes(match[1])) fail(file, `Line ${index + 1 + lineOffset}: Expected fields: ${allowed.join(', ')}; received ${line}`);
     const [, key, raw] = match;
-    if (Object.hasOwn(values, key)) fail(file, `Duplicate field "${key}"`);
+    if (Object.hasOwn(values, key)) fail(file, `Line ${index + 1 + lineOffset}: Duplicate field "${key}"; keep it only once`);
     values[key] = raw.trim().replace(/^(["'])(.*)\1$/, '$2');
   }
   for (const key of required) if (!values[key]) fail(file, `Missing required field "${key}"`);
@@ -43,9 +41,41 @@ export function parseFields(text, allowed, required, file) {
 
 export function parseDocument(text, allowed, required, file) {
   const source = normalize(text);
-  const match = source.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
+  const match = source.match(/^---\n((?:[^\n]*\n)*?)---(?:\n|$)/);
   if (!match) fail(file, 'Start the file with --- metadata ---; copy a template from templates/');
-  return { metadata: parseFields(match[1], allowed, required, file), body: source.slice(match[0].length) };
+  return { metadata: parseFields(match[1], allowed, required, file, 1), body: source.slice(match[0].length) };
+}
+
+export function parseBoolean(value, field, file, fallback = false) {
+  if (value === undefined) return fallback;
+  if (value !== 'true' && value !== 'false') fail(file, `${field} must be true or false, for example ${field}: true`);
+  return value === 'true';
+}
+
+const siteDefaults = { description: 'Résumé, projects, and notes', siteUrl: '', footerName: '', notesLimit: 5, honorsLimit: 5, awardsLimit: 5, downloadNoteSource: true };
+
+export function parseSiteConfig(source, file = 'content/site.md') {
+  const { metadata, body } = parseDocument(source, Object.keys(siteDefaults), [], file);
+  if (body.trim()) fail(file, 'Put site settings between the --- markers; no body text is needed');
+  const config = { ...siteDefaults, ...metadata };
+  for (const field of ['notesLimit', 'honorsLimit', 'awardsLimit']) {
+    if (!/^\d+$/.test(String(config[field])) || !Number.isSafeInteger(Number(config[field]))) fail(file, `${field} must be a nonnegative whole number, for example ${field}: 5`);
+    config[field] = Number(config[field]);
+  }
+  config.downloadNoteSource = parseBoolean(metadata.downloadNoteSource, 'downloadNoteSource', file, true);
+  if (config.siteUrl) {
+    let url;
+    try { url = new URL(config.siteUrl); } catch { fail(file, 'siteUrl must be a full HTTP(S) URL, for example https://example.com/'); }
+    if (!['http:', 'https:'].includes(url.protocol) || url.search || url.hash || url.username || url.password) fail(file, 'siteUrl must be an HTTP(S) URL without credentials, a query, or an anchor');
+    config.siteUrl = url.href.replace(/\/?$/, '/');
+  }
+  return config;
+}
+
+export async function loadSiteConfig(directory) {
+  const file = path.join(directory, 'site.md');
+  try { return parseSiteConfig(await readFile(file, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return { ...siteDefaults }; throw error; }
 }
 
 // Token positions keep headings inside code fences from splitting a document.
@@ -75,15 +105,17 @@ function listItems(body, file) {
 }
 
 export function parseEducation(body, file = 'education.md') {
-  return documentSections(body, file).map(section => {
+  return documentSections(body, file).flatMap(section => {
     const courses = splitSections(section.body, 3);
     if (courses.length > 1 || (courses.length && courses[0].title.toLowerCase() !== 'courses')) fail(file, 'The only supported subsection is ### Courses');
-    const fields = parseFields(section.body.split('\n').slice(0, courses[0]?.start).join('\n'), ['location', 'degree', 'dates'], ['degree', 'dates'], file);
-    return { institution: section.title, ...fields, courses: courses.length ? listItems(courses[0].body, file).map(line => {
+    const fields = parseFields(section.body.split('\n').slice(0, courses[0]?.start).join('\n'), ['location', 'degree', 'dates', 'draft'], ['degree', 'dates'], file);
+    if (parseBoolean(fields.draft, 'draft', file)) return [];
+    delete fields.draft;
+    return [{ institution: section.title, ...fields, courses: courses.length ? listItems(courses[0].body, file).map(line => {
       const colon = line.indexOf(':');
       if (colon < 1 || !line.slice(colon + 1).trim()) fail(file, 'Write each course group as - Label: courses');
       return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()];
-    }) : undefined };
+    }) : undefined }];
   });
 }
 
@@ -123,11 +155,13 @@ export function parseAwards(body, file = 'honors-and-awards.md') {
 }
 
 export function parsePublications(body, file = 'publications.md') {
-  return documentSections(body, file).map(section => {
-    const fields = parseFields(section.body, ['id', 'authors', 'journal', 'year', 'url'], ['id', 'authors', 'journal', 'year'], file);
+  return documentSections(body, file).flatMap(section => {
+    const fields = parseFields(section.body, ['id', 'authors', 'journal', 'year', 'url', 'draft'], ['id', 'authors', 'journal', 'year'], file);
+    if (parseBoolean(fields.draft, 'draft', file)) return [];
+    delete fields.draft;
     if (!slug.test(fields.id)) fail(file, 'Publication id must use lowercase letters, numbers, and hyphens');
     if (!/^\d{4}$/.test(fields.year)) fail(file, 'Publication year must contain four digits');
-    return { ...fields, title: section.title, authorsHtml: md.renderInline(fields.authors) };
+    return [{ ...fields, title: section.title, authorsHtml: md.renderInline(fields.authors) }];
   });
 }
 
@@ -135,7 +169,8 @@ export function parseRecord(source, filename, category) {
   const id = path.basename(filename, '.md');
   if (!slug.test(id)) fail(filename, 'Filename must use lowercase letters, numbers, and hyphens');
   const required = category === 'extracurricular-activities' ? ['title', 'role', 'organization', 'dates'] : ['title'];
-  const { metadata, body } = parseDocument(source, ['title', 'order', 'subtitle', 'dates', 'role', 'organization', 'location', 'funding'], required, filename);
+  const { metadata, body } = parseDocument(source, ['title', 'order', 'subtitle', 'dates', 'role', 'organization', 'location', 'funding', 'draft'], required, filename);
+  const draft = parseBoolean(metadata.draft, 'draft', filename);
   if (metadata.order !== undefined && (!/^\d+$/.test(metadata.order) || !Number.isSafeInteger(Number(metadata.order)))) fail(filename, 'order must be a nonnegative whole number');
   const sections = splitSections(body);
   const summaries = sections.filter(section => section.title.toLowerCase() === 'summary');
@@ -144,7 +179,7 @@ export function parseRecord(source, filename, category) {
   const lines = body.split('\n');
   const nextSection = summary && sections[sections.indexOf(summary) + 1];
   const detailBody = summary ? [...lines.slice(0, summary.start), ...lines.slice(nextSection?.start ?? lines.length)].join('\n').trim() : body.trim();
-  return { ...metadata, id, order: Number(metadata.order ?? 999), summaryMarkdown: summary?.body || '', body: detailBody };
+  return { ...metadata, id, draft, sourceFile: `content/${category}/${path.basename(filename)}`, order: Number(metadata.order ?? 999), summaryMarkdown: summary?.body || '', body: detailBody };
 }
 
 export function parseProfile(source, file = 'content/profile.md') {
@@ -170,18 +205,25 @@ export function parseProfile(source, file = 'content/profile.md') {
 }
 
 export async function loadSiteContent(directory) {
-  const read = name => readFile(path.join(directory, name), 'utf8').then(normalize);
+  const read = async name => {
+    try { return normalize(await readFile(path.join(directory, name), 'utf8')); }
+    catch (error) {
+      if (error.code === 'ENOENT' && !['profile.md', 'home.md'].includes(name)) return '';
+      if (error.code === 'ENOENT') fail(`content/${name}`, 'File not found; restore it or copy it from the template project');
+      throw error;
+    }
+  };
   const profile = parseProfile(await read('profile.md'));
   const records = async category => {
-    const filenames = (await readdir(path.join(directory, category))).filter(name => name.endsWith('.md'));
-    const items = await Promise.all(filenames.map(async filename => parseRecord(await read(`${category}/${filename}`), filename, category)));
-    return items.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+    const filenames = (await readdir(path.join(directory, category)).catch(error => { if (error.code === 'ENOENT') return []; throw error; })).filter(name => name.endsWith('.md'));
+    const items = await Promise.all(filenames.map(async filename => parseRecord(await read(`${category}/${filename}`), `content/${category}/${filename}`, category)));
+    return items.filter(item => !item.draft).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   };
   return { profile,
     homeOrder: parseHomeOrder(await read('home.md')),
-    education: parseEducation(await read('education.md')),
-    skills: parseSkills(await read('skills.md')),
-    ...parseAwards(await read('honors-and-awards.md')),
-    publications: parsePublications(await read('publications.md')),
+    education: parseEducation(await read('education.md'), 'content/education.md'),
+    skills: parseSkills(await read('skills.md'), 'content/skills.md'),
+    ...parseAwards(await read('honors-and-awards.md'), 'content/honors-and-awards.md'),
+    publications: parsePublications(await read('publications.md'), 'content/publications.md'),
     projects: await records('projects'), workExperience: await records('work-experience'), activities: await records('extracurricular-activities') };
 }

@@ -1,8 +1,7 @@
 ---
 title: My New Note
 date: 2026-10-14
-summary: Add a short description of this note.
-tags: Learning, Notes
+draft: false
 ---
 
 Write the body of your note here.
@@ -15,6 +14,8 @@ $$
 \sum_{i=1}^{n} i = \frac{n(n+1)}{2}
 $$
 
-![Image description](assets/images/note-demo.svg)
+Add an image after placing your file in assets/images/:
 
-*Figure 1. Image caption.*
+```markdown
+![Image description](assets/images/my-image.png)
+```

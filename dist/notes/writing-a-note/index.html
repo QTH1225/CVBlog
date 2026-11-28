@@ -6,13 +6,14 @@
   <style>html{color-scheme:light;background:#f6f5f3}body{margin:0}@media screen and (max-width:480px){html{background:#fff}}@media print{html{background:#fff}}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
-  <meta name="description" content="Writing a New Note — Anonymous · Résumé, projects, and notes">
+  <meta name="description" content="Writing a New Note — Anonymous · Create a Markdown note, add a title and date, insert images, and generate a web page.">
   <meta name="theme-color" content="#ffffff">
   <title>Writing a New Note | Anonymous</title>
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="../../assets/fonts/charter-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../assets/fonts/charter-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../assets/fonts/charter-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/highlight/github.css">
   <link rel="stylesheet" href="../../assets/styles.css">
   <script src="../../assets/contacts.js" defer></script>
   <script src="../../assets/code-blocks.js" defer></script>
@@ -25,23 +26,23 @@
       <h1><a href="../../index.html" aria-label="Anonymous, back to résumé">Anonymous</a></h1>
       <div class="contact" aria-label="Contact information"><span class="contact-item"><span class="phone">+86 1XX-XXXX-XXXX</span></span><span class="separator" aria-hidden="true">-</span><span class="contact-item"><a href="mailto:hello@example.com">hello@example.com</a></span><span class="separator" aria-hidden="true">-</span><span class="contact-item"><a href="https://example.com/" target="_blank" rel="noopener noreferrer">example.com</a></span><span class="separator" aria-hidden="true">-</span><span class="contact-item"><a href="https://github.com/" target="_blank" rel="noopener noreferrer">GitHub</a></span></div>
     </header>
-    <main id="main" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="../../index.html">Resume</a><span aria-hidden="true">/</span><a href="../index.html">Notes</a><span aria-hidden="true">/</span>Writing a New Note</nav><article class="note-article"><header><div class="detail-heading"><h2 class="detail-title">Writing a New Note</h2><a class="section-action" href="../index.html" aria-label="Back to notes"><span aria-hidden="true">←</span> Back to notes</a></div><div class="note-meta"><time datetime="2026-10-14">2026-10-14</time><span>Guide · Markdown</span><a href="../_sources/writing-a-note.md" download="writing-a-note.md">Download Markdown</a></div><p class="note-summary">Create a Markdown note, add a title and date, insert images, and generate a web page.</p></header><details class="note-toc"><summary>Contents</summary><ol><li><a href="#1-create-a-note">1. Create a Note</a></li><li><a href="#2-write-the-body">2. Write the Body</a></li><li><a href="#3-add-images">3. Add Images</a></li><li><a href="#4-preview-the-result">4. Preview the Result</a></li><li><a href="#5-test-images-and-math">5. Test Images and Math</a></li></ol></details><div class="markdown-body"><p>Notes live in <code>notes</code>. Each note is a separate Markdown file.</p>
+    <main id="main" tabindex="-1"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="../../index.html">Resume</a><span aria-hidden="true">/</span><a href="../index.html">Notes</a><span aria-hidden="true">/</span>Writing a New Note</nav><article class="note-article"><header><div class="detail-heading"><h2 class="detail-title">Writing a New Note</h2><a class="section-action" href="../index.html" aria-label="Back to notes"><span aria-hidden="true">←</span> Back to notes</a></div><div class="note-meta"><time datetime="2026-10-14">2026-10-14</time><span>Guide · Markdown</span><a href="../_sources/writing-a-note.md" download="writing-a-note.md">Download Markdown</a></div><p class="note-summary">Create a Markdown note, add a title and date, insert images, and generate a web page.</p></header><details class="note-toc"><summary>Contents</summary><ul><li><a href="#1-create-a-note">1. Create a Note</a></li><li><a href="#2-write-the-body">2. Write the Body</a></li><li><a href="#3-add-images">3. Add Images</a></li><li><a href="#4-preview-the-result">4. Preview the Result</a></li><li><a href="#5-test-images-and-math">5. Test Images and Math</a></li></ul></details><div class="markdown-body"><p>Notes live in <code>notes</code>. Each note is a separate Markdown file.</p>
 <p>Résumé content is also maintained in Markdown: projects live in <code>content/projects</code>, work experience in <code>content/work-experience</code>, and activities in <code>content/extracurricular-activities</code>. Copy the matching template from <code>templates</code> to add an entry. A record's <code>## Summary</code> section appears in résumé lists, while the remaining sections appear on its detail page.</p>
 <h2 id="1-create-a-note" class="section-heading">1. Create a Note</h2>
 <p>Copy <code>templates/note.md</code> into <code>notes</code>, for example as <code>my-first-note.md</code>. Use lowercase letters, numbers, and hyphens in the filename. Each note needs only one English file.</p>
 <p>Start the note with this metadata:</p>
-<div class="code-block" data-code-lines="6"><div class="code-toolbar"><span class="code-language">YAML</span><button class="code-copy" type="button" aria-label="Copy YAML code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="language-yaml">---
-title: My First Note
-date: 2026-10-14
-summary: A short description of what this note covers.
-tags: Learning, Journal
----
-</code></pre></div>
-<p>Keep each metadata field on a single line. The title appears on the note page and in note lists. The date controls sorting. Both the homepage and the Notes index show only titles and dates; summaries and tags appear on the note detail page.</p>
+<div class="code-block" data-code-lines="6"><div class="code-toolbar"><span class="code-language">YAML</span><button class="code-copy" type="button" aria-label="Copy YAML code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="hljs language-yaml"><span class="hljs-meta">---</span>
+<span class="hljs-attr">title:</span> <span class="hljs-string">My</span> <span class="hljs-string">First</span> <span class="hljs-string">Note</span>
+<span class="hljs-attr">date:</span> <span class="hljs-number">2026-10-14</span>
+<span class="hljs-attr">summary:</span> <span class="hljs-string">A</span> <span class="hljs-string">short</span> <span class="hljs-string">description</span> <span class="hljs-string">of</span> <span class="hljs-string">what</span> <span class="hljs-string">this</span> <span class="hljs-string">note</span> <span class="hljs-string">covers.</span>
+<span class="hljs-attr">tags:</span> <span class="hljs-string">Learning,</span> <span class="hljs-string">Journal</span>
+<span class="hljs-meta">---
+</span></code></pre></div>
+<p>Keep each metadata field on a single line. Only title and date are required. Summary and tags are optional; an omitted summary is extracted from the first prose paragraph. Add <code>draft: true</code> to exclude an unfinished note from the generated website. The title appears on the note page and in note lists. The date controls sorting. Both the homepage and the Notes index show only titles and dates; summaries and tags appear on the note detail page.</p>
 <h2 id="2-write-the-body" class="section-heading">2. Write the Body</h2>
 <p>Use <code>##</code> for section headings and regular paragraphs for the body. Lists, blockquotes, code blocks, and tables are supported.</p>
 <p>Use <code>$...$</code> for inline math and <code>$$...$$</code> for display equations:</p>
-<div class="code-block" data-code-lines="5"><div class="code-toolbar"><span class="code-language">Markdown</span><button class="code-copy" type="button" aria-label="Copy Markdown code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="language-markdown">The stress–strain relation is $\sigma = E\varepsilon$.
+<div class="code-block" data-code-lines="5"><div class="code-toolbar"><span class="code-language">Markdown</span><button class="code-copy" type="button" aria-label="Copy Markdown code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="hljs language-markdown">The stress–strain relation is $\sigma = E\varepsilon$.
 
 $$
 E = \frac{\sigma}{\varepsilon}
@@ -49,18 +50,18 @@ $$
 </code></pre></div>
 <h2 id="3-add-images" class="section-heading">3. Add Images</h2>
 <p>Copy an image into <code>assets/images</code>, then add it to the note:</p>
-<div class="code-block" data-code-lines="3"><div class="code-toolbar"><span class="code-language">Markdown</span><button class="code-copy" type="button" aria-label="Copy Markdown code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="language-markdown">![Image description](assets/images/your-image.png)
+<div class="code-block" data-code-lines="3"><div class="code-toolbar"><span class="code-language">Markdown</span><button class="code-copy" type="button" aria-label="Copy Markdown code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="hljs language-markdown">![<span class="hljs-string">Image description</span>](<span class="hljs-link">assets/images/your-image.png</span>)
 
-*Figure 1. A caption below the image.*
+<span class="hljs-emphasis">*Figure 1. A caption below the image.*</span>
 </code></pre></div>
 <p>PNG, JPG, WebP, SVG, and other browser-supported image formats work. For local images, use filenames containing letters and numbers.</p>
 <h2 id="4-preview-the-result" class="section-heading">4. Preview the Result</h2>
 <p>Run this command in the project folder:</p>
-<div class="code-block" data-code-lines="1"><div class="code-toolbar"><span class="code-language">PowerShell</span><button class="code-copy" type="button" aria-label="Copy PowerShell code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="language-powershell">npm run dev
+<div class="code-block" data-code-lines="1"><div class="code-toolbar"><span class="code-language">PowerShell</span><button class="code-copy" type="button" aria-label="Copy PowerShell code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="hljs language-powershell">npm run dev
 </code></pre></div>
-<p>Open the local website. Saving a note regenerates the pages automatically; refresh your browser to see the changes.</p>
+<p>Open the local website. Saving a note regenerates the pages and refreshes the browser automatically. Nested image and PDF attachments are watched too. If a build fails, the preview displays the error while keeping the last working page; correct the file and save to resume.</p>
 <p>If you open the local HTML files directly, first run:</p>
-<div class="code-block" data-code-lines="2"><div class="code-toolbar"><span class="code-language">PowerShell</span><button class="code-copy" type="button" aria-label="Copy PowerShell code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="language-powershell">npm run build
+<div class="code-block" data-code-lines="2"><div class="code-toolbar"><span class="code-language">PowerShell</span><button class="code-copy" type="button" aria-label="Copy PowerShell code" hidden>Copy</button><span class="code-status" role="status"></span></div><pre><code class="hljs language-powershell">npm run build
 npm run check
 </code></pre></div>
 <p>Then open <code>dist/notes/index.html</code>. Images, math styles, and fonts are all included in the generated website folder.</p>

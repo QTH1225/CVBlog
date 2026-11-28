@@ -1,7 +1,7 @@
-import { mkdir, readFile, writeFile, cp, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, cp, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadSiteContent } from './content.mjs';
+import { loadSiteContent, loadSiteConfig } from './content.mjs';
 import { labels } from '../src/labels.mjs';
 import { loadNotes, renderMarkdown } from './notes.mjs';
 
@@ -10,6 +10,7 @@ const output = path.join(root, 'dist');
 const allPages = new Map();
 const notes = await loadNotes(path.join(root, 'notes'));
 const content = await loadSiteContent(path.join(root, 'content'));
+const config = await loadSiteConfig(path.join(root, 'content'));
 const escape = (value = '') => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
 function safeUrl(url) {
@@ -29,13 +30,21 @@ function validateRecords(records, category) {
 function buildSite(content, notes) {
   const { profile, homeOrder, education, skills, projects, workExperience, activities, honors, awards, publications } = content;
   const t = labels;
+  const routes = new Map([
+    ['content/home.md', 'index.html'], ['content/profile.md', 'index.html'],
+    ['content/education.md', 'index.html'], ['content/skills.md', 'index.html'],
+    ['content/honors-and-awards.md', 'honors-and-awards/index.html'],
+    ['content/publications.md', 'publications/index.html'],
+    ...notes.map(item => [item.sourceFile, `notes/${item.id}/index.html`]),
+    ...[['projects', projects], ['work-experience', workExperience], ['extracurricular-activities', activities]].flatMap(([category, records]) => records.map(item => [item.sourceFile, `${category}/${item.id}/index.html`])),
+  ]);
   const addPage = (route, html) => allPages.set(route, html);
   for (const [category, records] of Object.entries({ projects, workExperience, activities, publications })) validateRecords(records, category);
 
   function relativeLink(page, target = 'index.html') {
     return path.posix.relative(path.posix.dirname(page), target) || 'index.html';
   }
-  function shell(page, title, active, body) {
+  function shell(page, title, active, body, description = config.description) {
     const link = target => escape(relativeLink(page, target));
     const contacts = [
       profile.phone ? (/^\+?[\d\s()-]+$/.test(profile.phone) ? `<a class="phone" href="tel:${escape(profile.phone.replace(/[^\d+]/g, ''))}">${escape(profile.phone)}</a>` : `<span class="phone">${escape(profile.phone)}</span>`) : '',
@@ -52,14 +61,14 @@ function buildSite(content, notes) {
   <style>html{color-scheme:light;background:#f6f5f3}body{margin:0}@media screen and (max-width:480px){html{background:#fff}}@media print{html{background:#fff}}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
-  <meta name="description" content="${escape(`${title} — ${profile.name} · ${t.siteDescription}`)}">
+  <meta name="description" content="${escape(description ? `${title} — ${profile.name} · ${description}` : `${title} — ${profile.name}`)}">${config.siteUrl ? `\n  <link rel="canonical" href="${escape(new URL(page, config.siteUrl).href)}">` : ''}
   <meta name="theme-color" content="#ffffff">
   <title>${escape(title)} | ${escape(profile.name)}</title>
   <link rel="icon" href="${link('assets/favicon.svg')}" type="image/svg+xml">
   <link rel="preload" href="${link('assets/fonts/charter-regular.woff2')}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="${link('assets/fonts/charter-bold.woff2')}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="${link('assets/fonts/charter-italic.woff2')}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="${link('assets/styles.css')}">
+  ${body.includes('class="code-block"') ? `<link rel="stylesheet" href="${link('assets/highlight/github.css')}">\n  ` : ''}<link rel="stylesheet" href="${link('assets/styles.css')}">
   <script src="${link('assets/contacts.js')}" defer></script>${body.includes('class="code-block"') ? `\n  <script src="${link('assets/code-blocks.js')}" defer></script>` : ''}
   ${active === 'notes' || body.includes('katex-mathml') ? `<link rel="stylesheet" href="${link('assets/katex/katex.min.css')}">` : ''}
 </head>
@@ -71,7 +80,7 @@ function buildSite(content, notes) {
       <div class="contact" aria-label="${escape(t.contactInformation)}">${contacts.length ? contacts.join('<span class="separator" aria-hidden="true">-</span>') : `<span>${escape(t.hiddenDetails)}</span>`}</div>
     </header>
     <main id="main" tabindex="-1">${body}</main>
-    <footer class="footer"><span><a href="${link('index.html')}" class="footer-name">${escape(profile.name)}</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/${t.licenseDeed}" rel="license noopener noreferrer" target="_blank">CC BY-SA 4.0</a></span><a href="#top" aria-label="${escape(t.backTop)}">${escape(t.backTop)} ↑</a></footer>
+    <footer class="footer"><span><a href="${link('index.html')}" class="footer-name">${escape(config.footerName || profile.name)}</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/${t.licenseDeed}" rel="license noopener noreferrer" target="_blank">CC BY-SA 4.0</a></span><a href="#top" aria-label="${escape(t.backTop)}">${escape(t.backTop)} ↑</a></footer>
   </div>
 </body>
 </html>\n`;
@@ -86,7 +95,7 @@ function buildSite(content, notes) {
     const titleContent = url ? `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${escape(title)}</a>` : escape(title);
     return `<div class="detail-heading"><h2 class="detail-title">${titleContent}</h2><a class="section-action" href="${escape(relativeLink(page, category.target))}" aria-label="${escape(t.backTo(category.label))}"><span aria-hidden="true">←</span> ${escape(t.backTo(category.label))}</a></div>`;
   }
-  const markdown = (body, page, id) => renderMarkdown({ body, id }, notes, page, relativeLink).html;
+  const markdown = (body, page, id) => renderMarkdown({ body, id, sourceFile: `content/${id}.md` }, notes, page, relativeLink, { routes }).html;
   function educationContent() {
     return education.map(item => `<article class="entry"><div class="entry-top"><h3 class="entry-title">${escape(item.institution)}</h3><span class="location">${escape(item.location)}</span></div><div class="entry-sub"><span>${escape(item.degree)}</span><span class="dates">${escape(item.dates)}</span></div>${item.courses ? `<div class="courses"><p>${escape(t.coreCourses)}</p>${item.courses.map(([label, courses]) => `<p>${escape(label)}: ${escape(courses)}</p>`).join('')}</div>` : ''}</article>`).join('');
   }
@@ -123,10 +132,10 @@ function buildSite(content, notes) {
     skills: `<section data-home-section="skills" class="skills">${heading(t.skills)}${skills.map(([label, value]) => `<p><strong>${escape(label)}:</strong> ${escape(value).replace('LaTeX', '<span class="latex" aria-label="LaTeX">L<span class="a">A</span>T<span class="e">E</span>X</span>')}</p>`).join('')}</section>`,
     projects: `<section data-home-section="projects">${heading(t.projects, home, 'projects/index.html')}${projects.map(item => recordContent(item, home, 'projects')).join('') || `<p class="empty">${escape(t.emptyProjects)}</p>`}</section>`,
     'work-experience': `<section data-home-section="work-experience">${heading(t.work, home, 'work-experience/index.html')}${workExperience.map(item => recordContent(item, home, 'work-experience')).join('') || `<p class="empty">${escape(t.emptyWork)}</p>`}</section>`,
-    'honors-and-awards': `<section data-home-section="honors-and-awards">${heading(t.awards, home, 'honors-and-awards/index.html')}${awardsContent(honors.slice(0, 5), awards.slice(0, 5))}</section>`,
+    'honors-and-awards': `<section data-home-section="honors-and-awards">${heading(t.awards, home, 'honors-and-awards/index.html')}${awardsContent(honors.slice(0, config.honorsLimit), awards.slice(0, config.awardsLimit))}</section>`,
     publications: `<section data-home-section="publications">${heading(t.publications, home, 'publications/index.html')}${publicationContent(home)}</section>`,
     'extracurricular-activities': `<section data-home-section="extracurricular-activities">${heading(t.activities, home, 'extracurricular-activities/index.html')}${activityPreview()}</section>`,
-    notes: `<section data-home-section="notes" class="resume-notes">${heading(t.notes, home, 'notes/index.html')}${noteList(home, notes.slice(0, 5))}</section>`,
+    notes: `<section data-home-section="notes" class="resume-notes">${heading(t.notes, home, 'notes/index.html')}${noteList(home, notes.slice(0, config.notesLimit))}</section>`,
   };
   addPage(home, shell(home, t.resume, 'resume', `\n    ${homeOrder.map(id => homeContent[id]).join('\n    ')}`));
 
@@ -155,12 +164,34 @@ function buildSite(content, notes) {
   addPage(notesPage, shell(notesPage, t.notesTitle, 'notes', `${breadcrumb(notesPage, t.notesTitle)}<section>${heading(t.notes, notesPage, home, 'back')}${notes.length ? noteList(notesPage) : `<p class="empty">${escape(t.emptyNotes)}</p>`}</section>`));
   for (const note of notes) {
     const page = `notes/${note.id}/index.html`;
-    const rendered = renderMarkdown(note, notes, page, relativeLink, { contentsLabel: t.contents });
-    addPage(page, shell(page, note.title, 'notes', `${breadcrumb(page, note.title, { label: t.notesTitle, target: notesPage })}<article class="note-article"><header>${detailHeading(page, note.title, { label: t.notesTitle, target: notesPage })}<div class="note-meta"><time datetime="${escape(note.date)}">${escape(note.date)}</time><span>${escape(note.tags.join(' · '))}</span><a href="${escape(relativeLink(page, `notes/_sources/${note.id}.md`))}" download="${escape(note.id)}.md">${escape(t.download)}</a></div><p class="note-summary">${escape(note.summary)}</p></header>${rendered.toc}<div class="markdown-body">${rendered.html}</div></article>`));
+    const rendered = renderMarkdown(note, notes, page, relativeLink, { contentsLabel: t.contents, routes });
+    const download = config.downloadNoteSource ? `<a href="${escape(relativeLink(page, `notes/_sources/${note.id}.md`))}" download="${escape(note.id)}.md">${escape(t.download)}</a>` : '';
+    addPage(page, shell(page, note.title, 'notes', `${breadcrumb(page, note.title, { label: t.notesTitle, target: notesPage })}<article class="note-article"><header>${detailHeading(page, note.title, { label: t.notesTitle, target: notesPage })}<div class="note-meta"><time datetime="${escape(note.date)}">${escape(note.date)}</time><span>${escape(note.tags.join(' · '))}</span>${download}</div>${note.summary ? `<p class="note-summary">${escape(note.summary)}</p>` : ''}</header>${rendered.toc}<div class="markdown-body">${rendered.html}</div></article>`, note.summary || config.description));
   }
 }
 
 buildSite(content, notes);
+const generatedAssets = new Set(['assets/styles.css', 'assets/contacts.js', 'assets/code-blocks.js', 'assets/katex/katex.min.css', 'assets/highlight/github.css']);
+const noteSources = new Set(config.downloadNoteSource ? notes.map(note => `notes/_sources/${note.id}.md`) : []);
+// Validate published links before touching the last successful output.
+for (const [page, html] of allPages) {
+  for (const [, reference] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    if (/^(https?:|mailto:|tel:)/i.test(reference)) continue;
+    const [href, fragment] = reference.split('#');
+    let pathname;
+    try { pathname = decodeURIComponent((href || '').split('?')[0]); } catch { throw new Error(`${page}: Invalid link encoding: ${reference}`); }
+    const target = pathname ? path.posix.normalize(path.posix.join(path.posix.dirname(page), pathname)) : page;
+    if (target.startsWith('../') || path.posix.isAbsolute(target)) throw new Error(`${page}: Link escapes output: ${reference}`);
+    if (!allPages.has(target) && !generatedAssets.has(target) && !noteSources.has(target)) {
+      if (!target.startsWith('assets/')) throw new Error(`${page}: Broken local link: ${reference}`);
+      await stat(path.join(root, target)).catch(() => { throw new Error(`${page}: Missing local asset: ${reference}`); });
+    }
+    if (fragment && allPages.has(target)) {
+      const ids = [...allPages.get(target).matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+      if (!ids.includes(decodeURIComponent(fragment))) throw new Error(`${page}: Missing anchor: ${reference}`);
+    }
+  }
+}
 // Render and validate content before replacing the generated directory.
 // A fresh output also removes deleted note sources, images, and old routes.
 if (path.resolve(output) !== path.join(path.resolve(root), 'dist') || path.dirname(path.resolve(output)) !== path.resolve(root)) throw new Error('Output must be the project dist directory');
@@ -173,6 +204,10 @@ await mkdir(katexDirectory, { recursive: true });
 await cp(path.join(root, 'node_modules/katex/dist/katex.min.css'), path.join(katexDirectory, 'katex.min.css'));
 await cp(path.join(root, 'node_modules/katex/dist/fonts'), path.join(katexDirectory, 'fonts'), { recursive: true });
 await cp(path.join(root, 'node_modules/katex/LICENSE'), path.join(katexDirectory, 'LICENSE.txt'));
+const highlightDirectory = path.join(output, 'assets', 'highlight');
+await mkdir(highlightDirectory, { recursive: true });
+await cp(path.join(root, 'node_modules/highlight.js/styles/github.css'), path.join(highlightDirectory, 'github.css'));
+await cp(path.join(root, 'node_modules/highlight.js/LICENSE'), path.join(highlightDirectory, 'LICENSE.txt'));
 await writeFile(path.join(output, 'assets', 'styles.css'), await readFile(path.join(root, 'src', 'styles.css')));
 await writeFile(path.join(output, 'assets', 'contacts.js'), await readFile(path.join(root, 'src', 'contacts.js')));
 await writeFile(path.join(output, 'assets', 'code-blocks.js'), await readFile(path.join(root, 'src', 'code-blocks.js')));
@@ -181,8 +216,10 @@ for (const [filename, html] of allPages) {
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, html, 'utf8');
 }
-const sourceDirectory = path.join(output, 'notes', '_sources');
-await mkdir(sourceDirectory, { recursive: true });
-for (const note of notes) await writeFile(path.join(sourceDirectory, `${note.id}.md`), note.source, 'utf8');
+if (config.downloadNoteSource) {
+  const sourceDirectory = path.join(output, 'notes', '_sources');
+  await mkdir(sourceDirectory, { recursive: true });
+  for (const note of notes) await writeFile(path.join(sourceDirectory, `${note.id}.md`), note.source, 'utf8');
+}
 await writeFile(path.join(output, 'pages.json'), JSON.stringify([...allPages.keys()], null, 2) + '\n');
 console.log(`Built ${allPages.size} English pages in ${output}`);

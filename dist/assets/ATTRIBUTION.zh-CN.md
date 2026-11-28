@@ -19,6 +19,7 @@ MyCVBlog 由 Anonymous（匿名作者）改编自 **Vaishanth R** 的 **Resume P
 
 - Charter Web 字体：参见相对于本文件的 `fonts/LICENSE.txt`。
 - KaTeX 及随附资源：参见生成网站中的 `katex/LICENSE.txt`。
+- highlight.js 及其 GitHub 语法高亮主题（BSD-3-Clause）：参见生成网站中的 `highlight/LICENSE.txt`；[源码](https://github.com/highlightjs/highlight.js)。
 - 其他 npm 依赖：参见源码发行版中各软件包的许可证。
 - 单独标注的第三方图片、引用、附件及其他材料：遵循各自授权。
 

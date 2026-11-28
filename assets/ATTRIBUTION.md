@@ -19,6 +19,7 @@ Third-party materials retain their own licenses:
 
 - Charter Web fonts: see `fonts/LICENSE.txt` relative to this notice.
 - KaTeX and its bundled resources: see `katex/LICENSE.txt` in the generated website.
+- highlight.js and its GitHub syntax theme (BSD-3-Clause): see `highlight/LICENSE.txt` in the generated website; source: https://github.com/highlightjs/highlight.js.
 - Other npm dependencies: see their respective package licenses in the source distribution.
 - Separately identified third-party images, quotations, attachments, and other materials: their respective terms apply.
 

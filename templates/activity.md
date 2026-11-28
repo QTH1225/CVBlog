@@ -1,5 +1,6 @@
 ---
 title: My Club Activity
+draft: false
 order: 10
 role: Event Coordinator
 organization: University Club

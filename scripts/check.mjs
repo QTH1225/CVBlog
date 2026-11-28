@@ -1,15 +1,18 @@
 import { readFile, stat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseHomeOrder } from './content.mjs';
+import { parseHomeOrder, loadSiteConfig } from './content.mjs';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
+const config = await loadSiteConfig(fileURLToPath(new URL('../content/', import.meta.url)));
 const pages = JSON.parse(await readFile(path.join(root, 'pages.json'), 'utf8'));
 let references = 0;
 let anchors = 0;
 for (const page of pages) {
   const file = path.join(root, page);
   const html = await readFile(file, 'utf8');
+  if (html.includes('class="katex-error"') || html.includes('KaTeX parse error')) throw new Error(`Invalid mathematical notation: ${page}`);
+  if (html.includes('<code class="hljs ') && !html.includes('assets/highlight/github.css')) throw new Error(`Missing code highlighting stylesheet: ${page}`);
   if (!html.includes('<header class="identity">') || !html.includes('id="main"')) throw new Error(`Missing shared page layout: ${page}`);
   if (!html.includes('<meta name="color-scheme" content="light">') || !html.includes('<style>html{color-scheme:light;background:')) throw new Error(`Missing early light background: ${page}`);
   if (!html.includes('<meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">')) throw new Error(`Missing mobile auto-link detection settings: ${page}`);
@@ -61,17 +64,16 @@ async function checkOutput(directory) {
   }
 }
 await checkOutput(root);
-const noteSources = (await readdir(path.join(root, 'notes/_sources'))).filter(file => file.endsWith('.md'));
-const expectedSources = pages.filter(page => /^notes\/[^/]+\/index\.html$/.test(page)).map(page => `${page.split('/')[1]}.md`);
+const noteSources = (await readdir(path.join(root, 'notes/_sources')).catch(error => { if (error.code === 'ENOENT') return []; throw error; })).filter(file => file.endsWith('.md'));
+const expectedSources = config.downloadNoteSource ? pages.filter(page => /^notes\/[^/]+\/index\.html$/.test(page)).map(page => `${page.split('/')[1]}.md`) : [];
 if (noteSources.sort().join('|') !== expectedSources.sort().join('|')) throw new Error('Note sources do not match the published note pages');
-const demo = await readFile(path.join(root, 'notes/media-math-test/index.html'), 'utf8');
-if (!demo.includes('katex-mathml') || !demo.includes('katex-display') || !demo.includes('note-demo.png') || !demo.includes('note-demo.svg') || demo.includes('katex-error')) throw new Error('Note media/math rendering failed');
 const home = await readFile(path.join(root, 'index.html'), 'utf8');
 const expectedOrder = parseHomeOrder(await readFile(new URL('../content/home.md', import.meta.url), 'utf8'));
 const actualOrder = [...home.matchAll(/<section data-home-section="([^"]+)"/g)].map(match => match[1]);
 if (actualOrder.join('|') !== expectedOrder.join('|')) throw new Error('Homepage sections must match the order in content/home.md; rebuild the website');
-if (!home.includes('data-home-section="notes" class="resume-notes"')) throw new Error('Homepage notes must retain their print-hidden class');
+if (expectedOrder.includes('notes') && !home.includes('data-home-section="notes" class="resume-notes"')) throw new Error('Homepage notes must retain their print-hidden class');
 const notesIndex = await readFile(path.join(root, 'notes/index.html'), 'utf8');
 const noteCount = html => [...html.matchAll(/<article class="note-entry note-entry-compact">/g)].length;
-if (noteCount(home) !== Math.min(5, noteCount(notesIndex))) throw new Error('Homepage notes must preview at most five entries');
-console.log(`Checked ${pages.length} English pages, ${references} local references, ${anchors} anchors, ${fontReferences} font references, configured homepage order, category return links, five-note preview, clean output, English-only content, and note rendering.`);
+const expectedNoteCount = expectedOrder.includes('notes') ? Math.min(config.notesLimit, noteCount(notesIndex)) : 0;
+if (noteCount(home) !== expectedNoteCount) throw new Error('Homepage notes must match their visibility and notesLimit settings');
+console.log(`Checked ${pages.length} English pages, ${references} local references, ${anchors} anchors, ${fontReferences} font references, homepage configuration, category return links, note source settings, clean output, and English-only content.`);
